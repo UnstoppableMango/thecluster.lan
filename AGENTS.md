@@ -106,6 +106,9 @@ make nix-deps
 
 ## CI Pipeline
 
-Five parallel jobs: `web` (bun build), `api` (go test), `nix` (flake check + nix build), `helm` (lint + publish), `docker` (depends on nix; loads and pushes container).
+Hercules CI builds the flake's checks and packages through `flakeModules.ci`, and `nix-ci` calls `unmango/ci`'s `nix-ci.yml`, which waits for it.
+`required`, the only check `main` requires, needs `nix-ci`, `web` (bun build) and `api` (go test).
+`helm` (lint + publish) and `docker` (loads and pushes the container, after `nix-ci`) run outside the gate.
+Every job runs on `ubuntu-latest`.
 
 Images published to `ghcr.io` on push to main with git SHA tag.
