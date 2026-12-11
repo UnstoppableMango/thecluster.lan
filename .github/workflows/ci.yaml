@@ -98,6 +98,8 @@ jobs:
       - uses: unmango/actions/setup-nix@e8bbcbd12a2c521c5cb36957c00a7a8f4fe2e766 # v2.0.0
         with:
           github_access_token: ${{ github.token }}
+          # The daemon ignores --extra-system-features from the client.
+          extra_nix_config: extra-system-features = gccarch-x86-64-v3
 
       - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         if: github.event_name == 'push'
@@ -116,7 +118,7 @@ jobs:
 
       - name: Build image stream
         run: |
-          nix build .#ctr --extra-system-features gccarch-x86-64-v3
+          nix build .#ctr
           ./result | docker load
 
       - name: Tag and push image
