@@ -40,20 +40,6 @@ jobs:
 
       - run: go test ./...
 
-  nix:
-    runs-on: thecluster
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - uses: unmango/actions/setup-nix@e8bbcbd12a2c521c5cb36957c00a7a8f4fe2e766 # v2.0.0
-        with:
-          github_access_token: ${{ github.token }}
-
-      - run: nix flake check --all-systems
-      # web requires the gccarch-x86-64-v3 feature on x86_64 (bun needs AVX2;
-      # see nix/web.nix), which this runner's nix does not advertise.
-      - run: nix build .#api .#web .#app --extra-system-features gccarch-x86-64-v3
-
   nix-ci:
     uses: unmango/ci/.github/workflows/nix-ci.yml@30ae545a17dc3cd88663c8d0aa92ae374b62779c
     permissions:
@@ -105,13 +91,15 @@ jobs:
 
   docker:
     runs-on: ubuntu-latest
-    needs: [nix]
+    needs: [nix-ci]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - uses: unmango/actions/setup-nix@e8bbcbd12a2c521c5cb36957c00a7a8f4fe2e766 # v2.0.0
         with:
           github_access_token: ${{ github.token }}
+          # The daemon ignores --extra-system-features from the client.
+          extra_nix_config: extra-system-features = gccarch-x86-64-v3
 
       - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         if: github.event_name == 'push'
@@ -130,7 +118,7 @@ jobs:
 
       - name: Build image stream
         run: |
-          nix build .#ctr --extra-system-features gccarch-x86-64-v3
+          nix build .#ctr
           ./result | docker load
 
       - name: Tag and push image

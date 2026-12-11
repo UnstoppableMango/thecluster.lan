@@ -78,7 +78,7 @@ nix build .#ctr     # Docker image (stream layered)
 ### Nix Packaging (`nix/`)
 - `api.nix`: `buildGoApplication` (uses `gomod2nix.toml`)
 - `web.nix`: `bun2nix.mkDerivation` (uses `bun.nix`, auto-generated from `bun.lock`).
-  On x86_64 it requires the `gccarch-x86-64-v3` system feature, since nixpkgs' bun needs AVX2; a local build on a machine whose CPU has AVX2 but whose nix does not advertise the feature needs `--extra-system-features gccarch-x86-64-v3`, which CI passes.
+  On x86_64 it requires the `gccarch-x86-64-v3` system feature, since nixpkgs' bun needs AVX2; a local build on a machine whose CPU has AVX2 but whose nix does not advertise the feature needs `extra-system-features = gccarch-x86-64-v3` in its Nix config, which CI sets.
   Claiming it on a CPU without AVX2 crashes bun with `Illegal instruction`
 - `app.nix`: combines Go binary + web dist into single derivation
 - `ctr.nix`: `dockerTools.streamLayeredImage`
@@ -106,6 +106,9 @@ make nix-deps
 
 ## CI Pipeline
 
-Five parallel jobs: `web` (bun build), `api` (go test), `nix` (flake check + nix build), `helm` (lint + publish), `docker` (depends on nix; loads and pushes container).
+Hercules CI builds the flake's checks and packages through `flakeModules.ci`, and `nix-ci` calls `unmango/ci`'s `nix-ci.yml`, which waits for it.
+`required`, the only check `main` requires, needs `nix-ci`, `web` (bun build) and `api` (go test).
+`helm` (lint + publish) and `docker` (loads and pushes the container, after `nix-ci`) run outside the gate.
+Every job runs on `ubuntu-latest`.
 
 Images published to `ghcr.io` on push to main with git SHA tag.
