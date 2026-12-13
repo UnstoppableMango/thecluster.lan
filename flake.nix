@@ -60,6 +60,7 @@
         {
           config,
           inputs',
+          lib,
           system,
           ...
         }:
@@ -110,7 +111,14 @@
           tdl = {
             enable = true;
             package = inputs'.tdl.packages.default;
-            src = ./.;
+            # Only what the checks read, so other changes reuse their results.
+            src = lib.fileset.toSource {
+              root = ./.;
+              fileset = lib.fileset.unions [
+                ./model
+                ./api/internal/model
+              ];
+            };
             files = [ "model/cluster.tdl" ];
             gen.files = [ "model/cluster.tdl" ];
           };
